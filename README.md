@@ -51,7 +51,7 @@ linux-backup-recovery/
 Clone the repository and enter the project directory:
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/PSaiPraneeth/linux-backup-recovery.git
 cd linux-backup-recovery
 ```
 
