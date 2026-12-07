@@ -1,0 +1,6 @@
+{
+    "source_directory": "sample_data",
+    "backup_directory": "backups/archives",
+    "log_directory": "logs",
+    "compression": "gz"
+}
