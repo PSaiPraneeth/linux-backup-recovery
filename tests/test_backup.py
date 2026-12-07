@@ -1,8 +1,8 @@
-
 import tarfile
 from pathlib import Path
 
 import pytest
+import backup_tool.backup as backup_module
 
 from backup_tool.backup import (
     validate_source,
@@ -92,3 +92,79 @@ def test_create_backup_empty_source(tmp_path):
     assert result["status"] == "SUCCESS"
     assert result["file_count"] == 0
     assert Path(result["archive"]).exists()
+
+
+def test_create_backup_detects_source_modification(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    destination = tmp_path / "backups"
+
+    source.mkdir()
+    file_path = source / "hello.txt"
+    file_path.write_text("Original content")
+
+    original_add = tarfile.TarFile.add
+    modified = False
+
+    def add_then_modify(self, name, arcname=None, recursive=True, *, filter=None):
+        nonlocal modified
+
+        result = original_add(
+            self,
+            name,
+            arcname=arcname,
+            recursive=recursive,
+            filter=filter,
+        )
+
+        if Path(name) == file_path and not modified:
+            file_path.write_text("Modified content during backup")
+            modified = True
+
+        return result
+
+    monkeypatch.setattr(tarfile.TarFile, "add", add_then_modify)
+
+    with pytest.raises(RuntimeError, match="Source changed during backup"):
+        backup_module.create_backup(source, destination)
+
+    assert modified
+    assert list(destination.glob("backup_*.tar.gz")) == []
+    assert list(destination.glob(".backup_*.tmp")) == []
+
+
+def test_create_backup_detects_source_deletion(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    destination = tmp_path / "backups"
+
+    source.mkdir()
+    file_path = source / "hello.txt"
+    file_path.write_text("Original content")
+
+    original_add = tarfile.TarFile.add
+    deleted = False
+
+    def add_then_delete(self, name, arcname=None, recursive=True, *, filter=None):
+        nonlocal deleted
+
+        result = original_add(
+            self,
+            name,
+            arcname=arcname,
+            recursive=recursive,
+            filter=filter,
+        )
+
+        if Path(name) == file_path and not deleted:
+            file_path.unlink()
+            deleted = True
+
+        return result
+
+    monkeypatch.setattr(tarfile.TarFile, "add", add_then_delete)
+
+    with pytest.raises(RuntimeError, match="Source changed during backup"):
+        backup_module.create_backup(source, destination)
+
+    assert deleted
+    assert list(destination.glob("backup_*.tar.gz")) == []
+    assert list(destination.glob(".backup_*.tmp")) == []
