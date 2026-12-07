@@ -34,3 +34,6 @@ Thumbs.db
 
 # Simulated sensitive company data
 test_company_data/
+
+# Lock files
+*.lock
