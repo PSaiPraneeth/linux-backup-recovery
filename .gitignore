@@ -37,3 +37,20 @@ test_company_data/
 
 # Lock files
 *.lock
+# Local S3-compatible storage data
+minio-data/
+
+# Generated cloud integration and recovery test data
+cloud_cli_test/
+cloud_download_test/
+cloud_recovery_final/
+cloud_recovery_test/
+
+# Temporary manual test scripts
+download_test.py
+list_cloud_test.py
+test_cloud.py
+upload_test.py
+
+# Local source backup copy
+backup_tool/main.py.before_cloud
